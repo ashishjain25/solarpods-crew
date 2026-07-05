@@ -69,21 +69,68 @@ You'll see the three agents work sequentially in the terminal, followed by:
 ## Pushing this repo to GitLab
 
 This project has already been initialized as a local git repository with an
-initial commit. To push it to GitLab:
+initial commit on branch `main`. Step-by-step to get it onto GitLab:
 
-1. On GitLab, create a **new empty project** (no README/license, so it
-   doesn't conflict with this repo's history) — note its remote URL, e.g.
-   `git@gitlab.com:your-namespace/solarpods-crew.git`.
-2. From the project folder:
+1. **Log in to GitLab** (gitlab.com, or your self-hosted instance's URL).
+2. Click **New project** (top left "+" icon, or the "New project" button on
+   your dashboard) → **Create blank project**.
+3. Fill in:
+   - **Project name**: `solarpods-crew` (or whatever you'd like)
+   - **Project URL**: pick the namespace/group it should live under
+   - **Visibility level**: Private/Internal/Public, your call
+   - **IMPORTANT**: leave "Initialize repository with a README" **unchecked**
+     — this repo already has one, and an extra commit on GitLab's side will
+     conflict with the push below.
+4. Click **Create project**. GitLab will show a page with clone URLs — copy
+   either the **SSH** or **HTTPS** URL.
+5. Back in your terminal, from inside the `solarpods-crew` folder:
    ```bash
-   git remote add origin git@gitlab.com:your-namespace/solarpods-crew.git
-   git branch -M main
+   git remote add origin <paste-the-url-here>
    git push -u origin main
    ```
+   - **SSH URL** (e.g. `git@gitlab.com:your-namespace/solarpods-crew.git`)
+     works if you already have an SSH key added to your GitLab account under
+     *User Settings → SSH Keys*.
+   - **HTTPS URL** (e.g. `https://gitlab.com/your-namespace/solarpods-crew.git`)
+     will prompt for a username/password — use a GitLab
+     [personal access token](https://docs.gitlab.com/ee/user/profile/personal_access_tokens.html)
+     (with `write_repository` scope) as the password.
+6. Refresh the GitLab project page — your files, commit, and the CI pipeline
+   (see below) should now be visible.
 
-If you use HTTPS instead of SSH, use the HTTPS clone URL GitLab gives you
-instead, and authenticate with a GitLab [personal access token](https://docs.gitlab.com/ee/user/profile/personal_access_tokens.html)
-when prompted for a password.
+If you're on a **self-hosted GitLab instance**, the steps are identical —
+just substitute your instance's domain for `gitlab.com` in the clone URL.
+
+## Continuous Integration
+
+A `.gitlab-ci.yml` is included with two stages, both of which run without
+needing real API keys or network calls to OpenAI/DALL·E:
+
+- **lint**: runs [`ruff`](https://docs.astral.sh/ruff/) over `src/` to catch
+  style and correctness issues.
+- **test** (`syntax_and_import_check`): byte-compiles every file and imports
+  each module, using a placeholder `OPENAI_API_KEY` so import-time env checks
+  don't fail — this catches broken imports/typos on every push and merge
+  request without ever calling a paid API in CI.
+
+To extend this later with real integration tests, add a job that loads your
+`OPENAI_API_KEY` from a [GitLab CI/CD variable](https://docs.gitlab.com/ee/ci/variables/)
+(masked, never committed) and runs `python -m solarpods_crew.main`.
+
+## CI (GitLab)
+
+A `.gitlab-ci.yml` is included with two jobs that run automatically on
+pushes to `main` and on merge requests:
+
+- **lint** — runs [`ruff`](https://docs.astral.sh/ruff/) against `src/`.
+- **syntax_and_import_check** — compiles every module and imports the
+  package to catch broken imports/syntax errors. It uses a placeholder
+  `OPENAI_API_KEY` and makes no real API or network calls, so it's safe to
+  run on every commit without burning credits.
+
+Nothing further to configure — GitLab picks it up automatically once the
+repo is pushed, as long as CI/CD is enabled for the project (it is by
+default on gitlab.com, with shared runners available).
 
 ## Notes / next steps
 
@@ -91,5 +138,7 @@ when prompted for a password.
   campaign data (CSV, database, CRM export) whenever you have it.
 - The Chroma store is currently in-memory and rebuilt on every run; for a
   persistent store, pass a `persist_directory` to `Chroma.from_documents`.
-- Consider adding a `.gitlab-ci.yml` for linting/tests if this grows beyond a
-  script-style project.
+- The CI pipeline checks syntax/imports/lint only — it doesn't run the crew
+  end-to-end (that needs a real OpenAI key and would cost API credits on
+  every commit). Add a manual-trigger job later if you want an on-demand
+  smoke test.

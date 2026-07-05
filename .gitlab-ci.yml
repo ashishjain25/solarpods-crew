@@ -1,0 +1,42 @@
+stages:
+  - lint
+  - test
+
+variables:
+  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+
+cache:
+  paths:
+    - .cache/pip
+
+.python_job:
+  image: python:3.11-slim
+  before_script:
+    - python -m pip install --upgrade pip
+    - pip install -r requirements.txt
+    - pip install -e .
+
+lint:
+  extends: .python_job
+  stage: lint
+  before_script:
+    - python -m pip install --upgrade pip
+    - pip install ruff
+  script:
+    # Style/lint check only — doesn't require API keys or network calls.
+    - ruff check src/
+
+syntax_and_import_check:
+  extends: .python_job
+  stage: test
+  variables:
+    # Dummy key so modules that read the env var at import time don't crash;
+    # no real API calls are made in this job.
+    OPENAI_API_KEY: "sk-ci-placeholder"
+  script:
+    - python -m py_compile $(find src -name "*.py")
+    - python -c "from solarpods_crew import models, agents, tasks, crew, main, vectorstore; from solarpods_crew.knowledge import past_campaigns; print('All modules imported successfully')"
+
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == "main"'
