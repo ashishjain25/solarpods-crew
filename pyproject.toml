@@ -1,0 +1,12 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "solarpods-crew"
+version = "0.1.0"
+description = "A CrewAI multi-agent digital marketing team for a product launch, grounded with ChromaDB and Pydantic structured output."
+requires-python = ">=3.10"
+
+[tool.setuptools.packages.find]
+where = ["src"]
