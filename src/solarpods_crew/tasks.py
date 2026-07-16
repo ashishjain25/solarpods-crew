@@ -54,14 +54,13 @@ def build_tasks(
     design_task = Task(
         description=(
             f"Review the {product_idea} concept and the Twitter thread "
-            "created by the Copywriter. Brainstorm a highly detailed, "
-            "photorealistic image, imagining a sleek product shot. Then, "
-            "use the DallETool to generate this exact image. Focus on "
-            "realistic lighting and modern aesthetics."
+            "created by the Copywriter. Create a detailed, photorealistic "
+            "image-generation prompt for a sleek product shot. Focus on "
+            "realistic lighting and modern aesthetics. Do not invent URLs."
         ),
         expected_output=(
-            "A brief description of the visual and the final URL to the "
-            "DALL-E generated image."
+            "A single detailed image-generation prompt paragraph, with no URLs "
+            "or fabricated image links."
         ),
         agent=agents["creative_director"],
     )

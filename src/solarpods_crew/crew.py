@@ -2,7 +2,7 @@
 
 from crewai import Crew, Process
 
-from solarpods_crew.agents import build_agents
+from solarpods_crew.agents import build_agents, generate_image_from_prompt
 from solarpods_crew.tasks import build_tasks
 from solarpods_crew.vectorstore import get_research_context
 
@@ -40,8 +40,26 @@ def run(product_idea: str) -> dict:
         else {"raw": brief_output.raw}
     )
 
+    design_prompt = tasks["design_task"].output.raw or ""
+    if not design_prompt:
+        design_prompt = (
+            f"Photorealistic promotional product shot for {product_idea}. "
+            "Modern lighting, realistic textures, premium brand aesthetic, clean composition."
+        )
+
+    image_result = generate_image_from_prompt(design_prompt)
+    if image_result.get("image_url"):
+        design_output = f"Image generated successfully.\n{image_result['image_url']}"
+    elif image_result.get("image_path"):
+        design_output = f"Image generated successfully. Saved to: {image_result['image_path']}"
+    else:
+        design_output = (
+            "Image generation did not return a usable image asset. "
+            f"The prompt was created successfully, but the image tool returned: {image_result.get('error', 'an empty result')}."
+        )
+
     return {
         "brief": brief,
         "tweet_thread": tasks["copy_task"].output.raw,
-        "design": tasks["design_task"].output.raw,
+        "design": design_output,
     }

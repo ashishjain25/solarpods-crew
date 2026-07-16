@@ -7,6 +7,19 @@ name = "solarpods-crew"
 version = "0.1.0"
 description = "A CrewAI multi-agent digital marketing team for a product launch, grounded with ChromaDB and Pydantic structured output."
 requires-python = ">=3.10"
+dependencies = [
+  "crewai>=0.86.0",
+  "crewai-tools>=0.17.0",
+  "langchain-openai>=0.2.0",
+  "langchain-chroma>=0.2.0",
+  "langchain-core>=0.3.0",
+  "chromadb>=0.5.0",
+  "pydantic>=2.7.0",
+  "python-dotenv>=1.0.1",
+]
+
+[project.scripts]
+solarpods-crew = "solarpods_crew.main:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
